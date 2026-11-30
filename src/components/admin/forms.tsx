@@ -20,6 +20,9 @@ export function ActionForm({ action, children, className, reset = false, id, onD
     if (!state) return;
     if (state.ok && reset) ref.current?.reset();
     if (state.ok) router.refresh();
+    // A Turnstile token works only once: get a fresh one for the next attempt
+    const widget = ref.current?.querySelector('.cf-turnstile');
+    if (widget && window.turnstile) window.turnstile.reset(widget);
     onDone?.(state);
     ref.current?.querySelector<HTMLElement>('[data-form-result]')?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -34,8 +37,14 @@ export function ActionForm({ action, children, className, reset = false, id, onD
       onSubmit={(e) => {
         e.preventDefault();
         if (busy) return;
-        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-        startTransition(() => formAction(fd));
+        const form = e.currentTarget;
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        startTransition(async () => {
+          // Wait (briefly) for the Cloudflare Turnstile token when the form has the check
+          if (form.querySelector('.cf-turnstile')) await turnstileToken(form);
+          const fd = new FormData(form, submitter);
+          startTransition(() => formAction(fd));
+        });
       }}
     >
       <Busy.Provider value={busy}>
@@ -44,6 +53,13 @@ export function ActionForm({ action, children, className, reset = false, id, onD
       </Busy.Provider>
     </form>
   );
+}
+
+// Resolves once the form's Turnstile token is there, or after 10 seconds (the server then explains)
+async function turnstileToken(form: HTMLFormElement) {
+  const read = () => form.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value;
+  const start = Date.now();
+  while (!read() && Date.now() - start < 10000) await new Promise((r) => setTimeout(r, 200));
 }
 
 export function FormResult({ state }: { state: State }) {

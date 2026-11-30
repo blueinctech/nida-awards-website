@@ -1,4 +1,5 @@
 import { ActionForm, Submit } from '@/components/admin/forms';
+import Turnstile from '@/components/Turnstile';
 import { requestReset } from '../../actions/auth';
 import { emailEnabled } from '@/lib/server/email';
 
@@ -14,6 +15,7 @@ export default function ForgotPage() {
           <p>Enter the email address of your admin account. We will send you a link to choose a new password.</p>
           <ActionForm action={requestReset} className="stack" reset>
             <div className="f"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus /></div>
+            <Turnstile />
             <Submit className="btn btn--primary btn--block">Send reset link</Submit>
           </ActionForm>
         </>

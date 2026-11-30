@@ -1,4 +1,5 @@
 import { ActionForm, Submit } from '@/components/admin/forms';
+import Turnstile from '@/components/Turnstile';
 import { recoverAccess } from '../../actions/auth';
 import { hasDatabase } from '@/lib/server/db';
 
@@ -20,6 +21,7 @@ export default function RecoverPage() {
             <div className="f"><label htmlFor="email">Your email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
             <div className="f"><label htmlFor="password">New password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required /><p className="f-hint">At least 8 characters, with letters and numbers or symbols.</p></div>
             <div className="f"><label htmlFor="confirm">Repeat the password</label><input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required /></div>
+            <Turnstile />
             <Submit className="btn btn--primary btn--block">Save and sign in</Submit>
           </ActionForm>
         </>

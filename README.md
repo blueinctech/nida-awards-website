@@ -119,11 +119,12 @@ A ready-to-fill file with all of these is [`deploy/hostinger.env`](deploy/hostin
 | `EMAIL_REPLY_TO` | optional | Reply-to address for emails. |
 | `SES_REGION` | optional | Only if SES is in a different region from the bucket. |
 | `S3_PUBLIC_URL` | optional | CloudFront or custom address for public files. Defaults to `https://BUCKET.s3.REGION.amazonaws.com`. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | recommended | Cloudflare Turnstile keys (Cloudflare dashboard → Turnstile → the widget for nida-awards.org). With both set, every form (contact, nomination, mailing list, admin sign-in, password reset, setup and recovery) carries a "Verify you are human" check that the server confirms with Cloudflare. Leave them empty to switch it off. |
 | `ADMIN_SETUP_TOKEN` | first setup only | Secret code for `/admin/setup` and `/admin/recover`, 16+ characters. Remove it when done. |
 | `SOURCE_DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` | move only | The old Vercel database and Blob store token, read by the move commands. Only in `.env.local` on your computer, never on the server. |
 | `RESEND_API_KEY` | optional | Alternative to SES. SES is used when both are set. |
 
-None of these values are ever sent to the browser. Never commit them to the repository.
+None of these values are ever sent to the browser, except `TURNSTILE_SITE_KEY`, which is public by design. Never commit them to the repository.
 
 ### Backups
 
