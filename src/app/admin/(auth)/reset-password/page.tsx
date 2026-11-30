@@ -1,4 +1,5 @@
 import { ActionForm, Submit } from '@/components/admin/forms';
+import Turnstile from '@/components/Turnstile';
 import { resetPassword } from '../../actions/auth';
 import { db, hasDatabase } from '@/lib/server/db';
 import { sha256 } from '@/lib/server/auth';
@@ -30,6 +31,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
         <input type="hidden" name="username" value={t.email} autoComplete="username" />
         <div className="f"><label htmlFor="password">New password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required autoFocus /><p className="f-hint">At least 8 characters, with letters and numbers or symbols. A short sentence works well.</p></div>
         <div className="f"><label htmlFor="confirm">Repeat the password</label><input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required /></div>
+        <Turnstile />
         <Submit className="btn btn--primary btn--block">{t.purpose === 'invite' ? 'Activate my account' : 'Save new password'}</Submit>
       </ActionForm>
     </>

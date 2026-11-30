@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { json, sameOrigin } from './api';
 import { rateLimit, ipHash } from './ratelimit';
 import { hasDatabase } from './db';
+import { TURNSTILE_FIELD, verifyTurnstile } from './turnstile';
 
 export async function clientIp() {
   const h = await headers();
@@ -33,6 +34,9 @@ export async function precheck(req: Request, bucket: string, limit: number, wind
   // Spam trap: a hidden field people never see. Bots that fill it get a normal-looking answer.
   if (String(fd.get('_gotcha') || '')) return { stop: reply(req, true, 'Thank you.') };
   if (!(await rateLimit(bucket, ip, limit, windowSeconds))) return { stop: reply(req, false, 'Too many submissions from your connection. Please try again later.', 429) };
+  // Cloudflare Turnstile (off until TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are set)
+  const check = await verifyTurnstile(fd.get(TURNSTILE_FIELD), ip);
+  if (!check.ok) return { stop: reply(req, false, check.error, 403) };
   return { fd, ip: ipHash(ip) };
 }
 

@@ -302,6 +302,26 @@
     }).catch(function () { return file; });
   }
   function userError(msg) { var e = new Error(msg); e.userMessage = msg; return e; }
+  // Cloudflare Turnstile (src/components/TurnstileWidget.tsx): wait for the form's token before
+  // sending, and get a fresh one after each attempt, since a token works only once.
+  var HUMAN_CHECK = 'Please complete the security check (“Verify you are human”) above the button, then send the form again.';
+  function turnstileToken(form) {
+    var widget = form.querySelector('.cf-turnstile');
+    if (!widget) return Promise.resolve(true);
+    var read = function () { var i = form.querySelector('input[name="cf-turnstile-response"]'); return i && i.value; };
+    var start = Date.now();
+    return new Promise(function (resolve) {
+      (function poll() {
+        if (read()) return resolve(true);
+        if (Date.now() - start > 10000) return resolve(false);
+        setTimeout(poll, 200);
+      })();
+    });
+  }
+  function resetTurnstile(form) {
+    var widget = form.querySelector('.cf-turnstile');
+    if (widget && window.turnstile) { try { window.turnstile.reset(widget); } catch (x) {} }
+  }
   function prepareData(form) {
     var data = new FormData(form);
     var inputs = $$('input[type="file"]', form);
@@ -361,7 +381,8 @@
       if (btn.getAttribute('aria-disabled') === 'true') return; // already sending
       btn.setAttribute('aria-disabled', 'true');
       status.textContent = 'Sending…';
-      prepareData(form)
+      turnstileToken(form)
+        .then(function (ok) { if (!ok) throw userError(HUMAN_CHECK); return prepareData(form); })
         .then(function (data) {
           return fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } }).then(function (r) {
             if (r.ok) return;
@@ -377,7 +398,7 @@
           status.setAttribute('data-state', 'error');
           status.textContent = (err && err.userMessage) || 'Sorry, your submission could not be sent. Please try again, or email nida@friendsofnigeria.net.';
         })
-        .then(function () { btn.removeAttribute('aria-disabled'); });
+        .then(function () { resetTurnstile(form); btn.removeAttribute('aria-disabled'); });
     });
   });
   /* ---------- Mailing list ("Save the date") ---------- */
@@ -443,11 +464,18 @@
         return;
       }
 
-      var data = new FormData(form);
-      fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); ok(); })
-        .catch(function () { fail(); })
-        .then(finish);
+      turnstileToken(form)
+        .then(function (human) {
+          if (!human) throw userError(HUMAN_CHECK);
+          return fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        })
+        .then(function (r) {
+          if (r.ok) return ok();
+          // Show the server's own explanation for problems the visitor can fix
+          return r.json().catch(function () { return {}; }).then(function (j) { throw userError(r.status < 500 && j && j.error); });
+        })
+        .catch(function (e) { fail(e && e.userMessage); })
+        .then(function () { resetTurnstile(form); finish(); });
     });
   });
 

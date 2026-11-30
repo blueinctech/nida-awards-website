@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ActionForm, Submit } from '@/components/admin/forms';
+import Turnstile from '@/components/Turnstile';
 import { login } from '../../actions/auth';
 import { currentAdmin, adminCount } from '@/lib/server/auth';
 import { hasDatabase } from '@/lib/server/db';
@@ -27,6 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <input type="hidden" name="next" value={sp.next || ''} />
         <div className="f"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus /></div>
         <div className="f"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
+        <Turnstile />
         <Submit className="btn btn--primary btn--block">Sign in</Submit>
       </ActionForm>
       <p className="auth__alt"><a href="/admin/forgot-password/">Forgot your password?</a></p>

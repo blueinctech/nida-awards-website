@@ -3,6 +3,7 @@ import PageHero from '@/components/PageHero';
 import { Phones } from '@/components/Organizer';
 import { SocialLinks } from '@/components/Header';
 import { Arrow } from '@/components/icons';
+import Turnstile from '@/components/Turnstile';
 import { d } from '@/lib/data';
 import { getSite } from '@/lib/server/content';
 import { pageMetadata } from '@/lib/meta';
@@ -64,6 +65,7 @@ export default async function ContactPage() {
               </div>
               <div className="field"><label htmlFor="c-msg">Message <span className="req">*</span></label><textarea id="c-msg" name="message" required aria-describedby="c-msg-err"></textarea><p className="field__error" id="c-msg-err" data-error=""></p></div>
               <div className="hp" aria-hidden="true"><label htmlFor="c-hp">Leave empty</label><input id="c-hp" name="_gotcha" tabIndex={-1} autoComplete="off" /></div>
+              {endpoint ? <Turnstile /> : null}
               <p className="form-status" role="status" data-form-status=""></p>
               <p><button className="btn btn--dark" type="submit">{endpoint ? 'Send message' : 'Write email'} <Arrow className="arrow" /></button></p>
             </form>

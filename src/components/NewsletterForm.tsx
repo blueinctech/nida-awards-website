@@ -1,5 +1,6 @@
 import { getSite } from '@/lib/server/content';
 import { Arrow } from './icons';
+import Turnstile from './Turnstile';
 
 // "Save the date" mailing-list form. Behaviour is set in /admin → Website content → Forms;
 // submission is handled by src/scripts/main.js.
@@ -18,6 +19,7 @@ export default async function NewsletterForm({ id = 'nl', theme = 'light', butto
         </div>
         <button className={`btn ${theme === 'light' ? 'btn--dark' : ''}`} type="submit">{button} <Arrow className="arrow" /></button>
       </div>
+      {mode === 'post' ? <Turnstile theme={theme === 'dark' ? 'dark' : 'light'} /> : null}
       <p className="nl-form__error" id={`${id}-err`} data-error="" aria-live="assertive"></p>
       <div className="hp" aria-hidden="true"><label htmlFor={`${id}-hp`}>Leave empty</label><input id={`${id}-hp`} name="_gotcha" tabIndex={-1} autoComplete="off" /></div>
       <p className="nl-form__note" id={`${id}-note`}>

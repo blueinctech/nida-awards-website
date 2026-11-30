@@ -1,5 +1,6 @@
 import { getSite } from '@/lib/server/content';
 import { Arrow } from './icons';
+import Turnstile from './Turnstile';
 
 // Shown on the nomination page only while nominations are open (/admin → Website content → Nominations).
 // Entries go to /api/nominations and appear in /admin/nominations. Submission is handled by main.js,
@@ -45,6 +46,7 @@ export default async function NominationForm() {
         </fieldset>
       ) : null}
       <div className="hp" aria-hidden="true"><label htmlFor="n-hp">Leave empty</label><input id="n-hp" name="_gotcha" tabIndex={-1} autoComplete="off" /></div>
+      <Turnstile />
       <p className="form-status" role="status" data-form-status=""></p>
       <p><button className="btn btn--dark" type="submit">Submit nomination <Arrow className="arrow" /></button></p>
     </form>

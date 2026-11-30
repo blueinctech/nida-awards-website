@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ActionForm, Submit } from '@/components/admin/forms';
+import Turnstile from '@/components/Turnstile';
 import { setupFirstAdmin } from '../../actions/auth';
 import { adminCount } from '@/lib/server/auth';
 import { hasDatabase } from '@/lib/server/db';
@@ -25,6 +26,7 @@ export default async function SetupPage() {
             <div className="f"><label htmlFor="email">Your email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
             <div className="f"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required /><p className="f-hint">At least 8 characters, with letters and numbers or symbols.</p></div>
             <div className="f"><label htmlFor="confirm">Repeat the password</label><input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required /></div>
+            <Turnstile />
             <Submit className="btn btn--primary btn--block">Create Super Admin</Submit>
           </ActionForm>
         </>

@@ -8,6 +8,13 @@ import { rateLimit } from '@/lib/server/ratelimit';
 import { logActivity } from '@/lib/server/activity';
 import { emailEnabled, sendEmail, siteOrigin } from '@/lib/server/email';
 import { failed, guard, str, UserError, type ActionState } from '@/lib/server/actions';
+import { TURNSTILE_FIELD, verifyTurnstile } from '@/lib/server/turnstile';
+
+// Cloudflare Turnstile check shared by the sign-in, password and setup forms
+async function humanCheck(fd: FormData, ip: string) {
+  const check = await verifyTurnstile(fd.get(TURNSTILE_FIELD), ip);
+  if (!check.ok) throw new UserError(check.error);
+}
 
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
@@ -23,6 +30,8 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
   const { ip } = await requestMeta();
   if (!(await rateLimit('login-ip', ip, 20, 15 * 60))) return failed('Too many sign-in attempts. Please wait 15 minutes and try again.');
   if (!email || !password) return failed('Enter your email and password.');
+  const check = await verifyTurnstile(fd.get(TURNSTILE_FIELD), ip);
+  if (!check.ok) return failed(check.error);
 
   const [u] = await db()`select id, name, email, role, status, password_hash, failed_logins, locked_until from admin_users where email = ${email}`;
   const okPw = await verifyPassword(password, u?.password_hash ?? null);
@@ -56,6 +65,7 @@ export async function requestReset(_: ActionState, fd: FormData): Promise<Action
     const email = str(fd, 'email').toLowerCase().slice(0, 200);
     const { ip } = await requestMeta();
     if (!(await rateLimit('reset-ip', ip, 5, 60 * 60))) throw new UserError('Too many requests. Please try again in an hour.');
+    await humanCheck(fd, ip);
     const generic = { ok: true, message: emailEnabled() ? 'If that address belongs to an administrator, a reset link is on its way. It works for one hour.' : 'Password emails are not set up on this site. Ask a Super Admin to create a reset link for you in Administrators.' };
     if (!emailEnabled() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return generic;
     const [u] = await db()`select id, name from admin_users where email = ${email} and status = 'active'`;
@@ -79,6 +89,7 @@ export async function resetPassword(_: ActionState, fd: FormData): Promise<Actio
   return guard(async () => {
     const token = str(fd, 'token');
     const password = String(fd.get('password') || '');
+    await humanCheck(fd, (await requestMeta()).ip);
     if (password !== String(fd.get('confirm') || '')) throw new UserError('The two passwords do not match.');
     zPassword.parse(password);
     const [t] = await db()`select t.id, t.user_id, t.purpose, u.name, u.email, u.role, u.status from auth_tokens t join admin_users u on u.id = t.user_id
@@ -103,6 +114,7 @@ export async function setupFirstAdmin(_: ActionState, fd: FormData): Promise<Act
     const given = str(fd, 'setup_token');
     const { ip } = await requestMeta();
     if (!(await rateLimit('setup-ip', ip, 10, 60 * 60))) throw new UserError('Too many attempts. Please wait an hour.');
+    await humanCheck(fd, ip);
     if (secret.length < 16) throw new UserError('Set ADMIN_SETUP_TOKEN (at least 16 characters) in the hosting environment first.');
     const a = Buffer.from(sha256(given)), b = Buffer.from(sha256(secret));
     if (!timingSafeEqual(a, b)) throw new UserError('The setup code is not correct.');
@@ -135,6 +147,7 @@ export async function recoverAccess(_: ActionState, fd: FormData): Promise<Actio
     const given = str(fd, 'setup_token');
     const { ip } = await requestMeta();
     if (!(await rateLimit('recover-ip', ip, 10, 60 * 60))) throw new UserError('Too many attempts. Please wait an hour.');
+    await humanCheck(fd, ip);
     if (secret.length < 16) throw new UserError('Account recovery is switched off. Set ADMIN_SETUP_TOKEN (at least 16 characters) in the hosting environment and redeploy.');
     const a = Buffer.from(sha256(given)), b = Buffer.from(sha256(secret));
     if (!timingSafeEqual(a, b)) throw new UserError('The setup code is not correct.');
